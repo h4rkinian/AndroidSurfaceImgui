@@ -354,6 +354,7 @@ namespace android::anative_window_creator::detail::types::apis::libgui
 
         using SurfaceComposerClient__Constructor = void *(*)(void *thiz);
         using SurfaceComposerClient__MirrorSurface = StrongPointer<void> (*)(void *thiz, void *mirrorFromSurface);
+		using SurfaceComposerClient__MirrorSurface_v16 = StrongPointer<void> (*)(void *thiz, void *mirrorFromSurface, void *parentSurface);
         // Static
         using SurfaceComposerClient__GetInternalDisplayToken__Static = StrongPointer<void> (*)();
         using SurfaceComposerClient__GetBuiltInDisplay__Static = StrongPointer<void> (*)(ui::DisplayType type);
@@ -656,8 +657,12 @@ namespace android::anative_window_creator::detail::compat
             else if constexpr (14 <= descriptor.version)
                 return reinterpret_cast<types::apis::libgui::v14_infinite::SurfaceComposerClient__CreateSurface>(apis::libgui::SurfaceComposerClient::Api.CreateSurface);
         }
-        if constexpr ("SurfaceComposerClient::MirrorSurface" == descriptor)
-            return reinterpret_cast<types::apis::libgui::generic::SurfaceComposerClient__MirrorSurface>(apis::libgui::SurfaceComposerClient::Api.MirrorSurface);
+        if constexpr ("SurfaceComposerClient::MirrorSurface" == descriptor) {
+			if constexpr (16 <= descriptor.version)
+				return reinterpret_cast<types::apis::libgui::generic::SurfaceComposerClient__MirrorSurface_v16>(apis::libgui::SurfaceComposerClient::Api.MirrorSurface);
+			else
+				return reinterpret_cast<types::apis::libgui::generic::SurfaceComposerClient__MirrorSurface>(apis::libgui::SurfaceComposerClient::Api.MirrorSurface);
+		}
 
         if constexpr ("SurfaceComposerClient::GetBuiltInDisplay" == descriptor)
             return reinterpret_cast<types::apis::libgui::generic::SurfaceComposerClient__GetBuiltInDisplay__Static>(apis::libgui::SurfaceComposerClient::Api.GetBuiltInDisplay);
@@ -1016,7 +1021,11 @@ namespace android::anative_window_creator::detail::compat
                 return {};
             }
 
-            auto mirrorSurface = ApiInvoker<"SurfaceComposerClient::MirrorSurface@v14">()(data, surface.data);
+            types::StrongPointer<void> mirrorSurface;
+			if (compat::SystemVersion >= 16)
+				mirrorSurface = ApiInvoker<"SurfaceComposerClient::MirrorSurface@v16">()(data, surface.data, nullptr);
+			else
+				mirrorSurface = ApiInvoker<"SurfaceComposerClient::MirrorSurface@v14">()(data, surface.data);
             if (nullptr == mirrorSurface.get())
             {
                 LogError("[-] Failed to mirror surface: %u", layerStack);
@@ -1161,7 +1170,8 @@ namespace android::anative_window_creator::detail
                     ApiDescriptor{12, 13, &apis::libgui::SurfaceComposerClient::Api.CreateSurface, "_ZN7android21SurfaceComposerClient13createSurfaceERKNS_7String8EjjijRKNS_2spINS_7IBinderEEENS_13LayerMetadataEPj"},
                     ApiDescriptor{14, UINT_MAX, &apis::libgui::SurfaceComposerClient::Api.CreateSurface, "_ZN7android21SurfaceComposerClient13createSurfaceERKNS_7String8EjjiiRKNS_2spINS_7IBinderEEENS_3gui13LayerMetadataEPj"},
 
-                    ApiDescriptor{11, UINT_MAX, &apis::libgui::SurfaceComposerClient::Api.MirrorSurface, "_ZN7android21SurfaceComposerClient13mirrorSurfaceEPNS_14SurfaceControlE"},
+                    ApiDescriptor{11, 15, &apis::libgui::SurfaceComposerClient::Api.MirrorSurface, "_ZN7android21SurfaceComposerClient13mirrorSurfaceEPNS_14SurfaceControlE"},
+					ApiDescriptor{16, UINT_MAX, &apis::libgui::SurfaceComposerClient::Api.MirrorSurface, "_ZN7android21SurfaceComposerClient13mirrorSurfaceEPNS_14SurfaceControlES2_"},
 
                     ApiDescriptor{5, 9, &apis::libgui::SurfaceComposerClient::Api.GetBuiltInDisplay, "_ZN7android21SurfaceComposerClient17getBuiltInDisplayEi"},
                     ApiDescriptor{10, 13, &apis::libgui::SurfaceComposerClient::Api.GetInternalDisplayToken, "_ZN7android21SurfaceComposerClient23getInternalDisplayTokenEv"},
